@@ -44,6 +44,22 @@
     box-shadow:0 0 26px rgba(255,110,40,.35),inset 0 0 18px rgba(255,150,80,.25)}
   #fire:active{transform:scale(.94);background:radial-gradient(circle at 50% 35%,rgba(255,170,80,.8),rgba(150,40,10,.8))}
 
+  /* ---------- loading ---------- */
+  #load{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:18px;text-align:center;padding:24px;
+    background:radial-gradient(ellipse at 50% 42%,#3a1c0c,#120b07 72%);
+    transition:opacity .45s ease}
+  #load.done{opacity:0;pointer-events:none}
+  #load h1{font-size:clamp(26px,7.5vw,44px);font-weight:900;letter-spacing:.1em;
+    background:linear-gradient(180deg,#fff2d8,#ff9a4a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #lbar{width:min(260px,64vw);height:6px;border-radius:99px;background:rgba(255,200,150,.18);overflow:hidden}
+  #lfill{display:block;width:4%;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#ff7a28,#ffd08a);transition:width .25s ease}
+  #lpct{font-size:12px;font-weight:800;letter-spacing:.16em;color:#ffd9a8;font-variant-numeric:tabular-nums}
+  #lmsg{font-size:13px;color:#f0c9a2;opacity:.9;line-height:1.7;max-width:300px;
+    font-family:-apple-system,"SF Arabic",system-ui,sans-serif}
+  #lmsg.err{color:#ffb0a0}
+
   /* ---------- start ---------- */
   #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:14px;text-align:center;background:radial-gradient(ellipse at 50% 42%,rgba(60,26,10,.45),rgba(10,6,4,.86));
@@ -51,10 +67,12 @@
   #start.hidden{opacity:0;pointer-events:none}
   #start h1{font-size:clamp(30px,9vw,52px);font-weight:900;letter-spacing:.1em;
     background:linear-gradient(180deg,#fff2d8,#ff9a4a);-webkit-background-clip:text;background-clip:text;color:transparent}
-  #start p{font-size:13px;color:#f0c9a2;letter-spacing:.14em;text-transform:uppercase;opacity:.9;max-width:320px;line-height:1.7}
-  #start .tap{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.22em;color:#fff;
+  #start p{font-size:15px;color:#f0c9a2;opacity:.92;max-width:320px;line-height:1.85;
+    font-family:-apple-system,"SF Arabic",system-ui,sans-serif}
+  #start .tap{margin-top:8px;font-size:13px;font-weight:800;letter-spacing:.04em;color:#fff;
     border:1px solid rgba(255,190,130,.6);padding:13px 26px;border-radius:999px;
-    background:rgba(255,120,40,.16);animation:pulse 2s infinite}
+    background:rgba(255,120,40,.16);animation:pulse 2s infinite;
+    font-family:-apple-system,"SF Arabic",system-ui,sans-serif}
   @keyframes pulse{0%,100%{opacity:.75}50%{opacity:1}}
 
   /* ---------- shot caption ---------- */
@@ -65,6 +83,7 @@
   #caption b{font-size:14px;letter-spacing:.2em;color:#ffcf95;text-transform:uppercase}
   #caption span{font-size:12.5px;letter-spacing:.02em;color:#f3e3d2;opacity:.92;line-height:1.45;max-width:900px}
   body.shotmode #cross{display:none}
+  body.shotmode #load{display:none}
 </style>
 </head>
 <body>
@@ -89,12 +108,60 @@
 
 <div id="start">
   <h1>DESERT STRIKE</h1>
-  <p>Drag anywhere to bank and climb. Tap FIRE to launch a missile at the red drones.</p>
-  <div class="tap">TAP TO FLY</div>
+  <p dir="rtl">اسحب في أي مكان تلف وتطلع. اضغط FIRE عشان تطلق صاروخ على الدرونات الحمراء.</p>
+  <div class="tap" dir="rtl">المس للطيران</div>
+</div>
+
+<div id="load">
+  <h1>DESERT STRIKE</h1>
+  <div id="lbar"><i id="lfill"></i></div>
+  <div id="lpct">0%</div>
+  <div id="lmsg" dir="rtl">بيت حمّل اللعبة...</div>
 </div>
 
 <div id="caption"></div>
 
-<script src="./game.js?v=4"></script>
+<script>
+(function(){
+  var load=document.getElementById('load'),fill=document.getElementById('lfill'),
+      pct=document.getElementById('lpct'),msg=document.getElementById('lmsg');
+  var t0=performance.now();
+  function set(v){v=Math.max(0,Math.min(100,v));fill.style.width=v+'%';pct.textContent=Math.round(v)+'%';}
+  function fail(t){msg.textContent=t;msg.className='err';}
+  window.__loadStats={start:0,scriptAt:0,runAt:0,readyAt:0,bytes:0};
+  set(4);
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET','./game.js?v=6',true);
+  xhr.responseType='text';
+  xhr.onprogress=function(e){
+    if(e.lengthComputable){set(4+58*e.loaded/e.total);window.__loadStats.bytes=e.loaded;}
+  };
+  xhr.onerror=function(){fail('مش قادر أحمّل اللعبة. اتأكد من النت وجرب تاني.');};
+  xhr.onload=function(){
+    var txt=xhr.responseText;
+    if(xhr.status>=400||!txt){fail('اللعبة مش موجودة ('+xhr.status+')');return;}
+    window.__loadStats.scriptAt=performance.now()-t0;
+    window.__loadStats.bytes=txt.length;
+    set(62);
+    setTimeout(function(){
+      try{(0,eval)(txt);}catch(err){fail('حصل خطأ في تشغيل اللعبة');return;}
+      window.__loadStats.runAt=performance.now()-t0;
+      set(72);
+      var iv=setInterval(function(){
+        var g=window.__game;
+        if(!g)return;
+        var c=g.terrain.chunkCount||0,f=g.frames||0;
+        set(72+Math.min(26,(c/40)*20+(f>1?6:0)));
+        if(f>1&&c>=14){
+          clearInterval(iv);set(100);
+          window.__loadStats.readyAt=performance.now()-t0;
+          setTimeout(function(){load.className='done';},260);
+        }
+      },80);
+    },24);
+  };
+  xhr.send();
+})();
+</script>
 </body>
 </html>
