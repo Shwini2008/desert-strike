@@ -131,7 +131,7 @@
   window.__loadStats={start:0,scriptAt:0,runAt:0,readyAt:0,bytes:0};
   set(4);
   var xhr=new XMLHttpRequest();
-  xhr.open('GET','./game.js?v=7',true);
+  xhr.open('GET','./game.js?v=8',true);
   xhr.responseType='text';
   xhr.onprogress=function(e){
     if(e.lengthComputable){set(4+58*e.loaded/e.total);window.__loadStats.bytes=e.loaded;}
